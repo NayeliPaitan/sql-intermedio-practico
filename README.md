@@ -44,8 +44,8 @@ sql-intermedio/
 
 ### 1. Clona el repositorio
 ```bash
-git clone https://github.com/NayeliPaitan/sql-intermedio
-cd sql-intermedio
+git clone https://github.com/NayeliPaitan/sql-intermedio-practico
+cd sql-intermedio-practico
 ```
 
 ### 2. Crea la base de datos
