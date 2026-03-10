@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Intermedio | Blake Dev By Nayeli Paitan</title>
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="img/icon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0a1a3b;
+    --surface:   #0d2048;
+    --border:    #1a2f5a;
+    --accent:    #894df8;
+    --accent2:   #A855F7;
+    --accent3:   #C084FC;
+    --green:     #A855F7;
+    --red:       #f87171;
+    --yellow:    #C084FC;
+    --text:      #F5F5F7;
+    --muted:     #9CA3AF;
+    --code-bg:   #071230;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── grid noise overlay ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(137,77,248,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(137,77,248,.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 2rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,14,23,.85);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: .6rem;
+    font-size: 1.1rem; font-weight: 800; letter-spacing: -.02em;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #894df8, #C084FC);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem; font-weight: 700; color: #fff;
+  }
+  .logo span { color: var(--accent); }
+
+  .header-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem;
+    background: rgba(137,77,248,.1);
+    border: 1px solid rgba(137,77,248,.25);
+    color: var(--accent3);
+    padding: .3rem .8rem;
+    border-radius: 999px;
+  }
+
+  /* ── LAYOUT ── */
+  .app {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    height: calc(100vh - 62px);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 1.2rem;
+    display: flex; flex-direction: column; gap: .4rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .sidebar-section {
+    font-size: .65rem; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted);
+    padding: .8rem .4rem .4rem;
+  }
+
+  .exercise-btn {
+    width: 100%; text-align: left;
+    background: none; border: none; cursor: pointer;
+    padding: .65rem .8rem;
+    border-radius: 8px;
+    transition: all .15s;
+    display: flex; align-items: flex-start; gap: .7rem;
+  }
+  .exercise-btn:hover { background: rgba(255,255,255,.04); }
+  .exercise-btn.active { background: rgba(137,77,248,.1); border-left: 2px solid var(--accent); }
+
+  .ex-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem; font-weight: 700;
+    color: var(--muted);
+    padding-top: 2px; min-width: 22px;
+  }
+  .exercise-btn.active .ex-num { color: var(--accent); }
+
+  .ex-title {
+    font-size: .78rem; color: var(--text); line-height: 1.4;
+    font-weight: 400;
+  }
+  .exercise-btn.active .ex-title { color: #fff; font-weight: 600; }
+
+  .topic-tag {
+    display: inline-block;
+    font-size: .6rem; font-weight: 700;
+    padding: .2rem .5rem; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: .06em;
+    margin-bottom: .6rem;
+  }
+  .tag-select  { background: rgba(137,77,248,.15); color: #C084FC; }
+  .tag-join    { background: rgba(168,85,247,.15);  color: #A855F7; }
+  .tag-agg     { background: rgba(192,132,252,.12); color: #C084FC; }
+  .tag-sub     { background: rgba(137,77,248,.1);   color: #894df8; filter: brightness(1.4); }
+  .tag-win     { background: rgba(236,72,153,.12);  color: #f472b6; }
+
+  /* ── MAIN ── */
+  .main {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    overflow: hidden;
+  }
+
+  .exercise-header {
+    padding: 1.5rem 2rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .exercise-meta {
+    display: flex; align-items: center; gap: .8rem;
+    margin-bottom: .8rem;
+  }
+
+  .ex-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem; color: var(--muted);
+  }
+
+  .exercise-title {
+    font-size: 1.05rem; font-weight: 600; line-height: 1.5;
+    color: var(--text);
+  }
+
+  /* ── EDITOR + RESULTS ── */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+
+  .editor-pane, .result-pane {
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .editor-pane { border-right: 1px solid var(--border); }
+
+  .pane-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .6rem 1rem;
+    background: rgba(10,26,59,.9);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .pane-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem; font-weight: 500; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .1em;
+  }
+
+  .btn-run {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .4rem 1rem;
+    background: linear-gradient(135deg, #894df8, #A855F7); color: #fff;
+    border: none; border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem; font-weight: 700;
+    cursor: pointer; transition: all .15s;
+    letter-spacing: .05em;
+  }
+  .btn-run:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(137,77,248,.45); }
+  .btn-run:active { transform: translateY(0); }
+
+  .btn-solution {
+    display: flex; align-items: center; gap: .4rem;
+    padding: .35rem .8rem;
+    background: rgba(192,132,252,.08);
+    border: 1px solid rgba(192,132,252,.2);
+    color: var(--accent3); border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+  }
+  .btn-solution:hover { background: rgba(192,132,252,.15); }
+
+  textarea#editor {
+    flex: 1;
+    width: 100%;
+    background: var(--code-bg);
+    color: #C084FC;
+    border: none; outline: none; resize: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .85rem; line-height: 1.7;
+    padding: 1.2rem 1.5rem;
+    tab-size: 2;
+    caret-color: var(--accent);
+  }
+
+  .result-body {
+    flex: 1; overflow: auto; padding: 1rem 1.2rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .result-placeholder {
+    height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: .6rem;
+    color: var(--muted);
+  }
+  .result-placeholder svg { opacity: .3; }
+  .result-placeholder p { font-size: .8rem; font-family: 'JetBrains Mono', monospace; }
+
+  .result-table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%; border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .78rem;
+  }
+  th {
+    background: rgba(137,77,248,.1);
+    color: var(--accent3);
+    text-align: left; padding: .5rem .8rem;
+    font-weight: 600; font-size: .7rem;
+    text-transform: uppercase; letter-spacing: .08em;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+  }
+  td {
+    padding: .45rem .8rem;
+    border-bottom: 1px solid rgba(30,45,64,.6);
+    color: #cbd5e1;
+  }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  .row-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .68rem; color: var(--muted);
+    margin-top: .8rem;
+  }
+
+  .error-box {
+    background: rgba(255,77,109,.07);
+    border: 1px solid rgba(255,77,109,.2);
+    border-radius: 8px; padding: 1rem 1.2rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .8rem; color: var(--red); line-height: 1.6;
+  }
+
+  .success-badge {
+    display: inline-flex; align-items: center; gap: .4rem;
+    background: rgba(137,77,248,.1);
+    border: 1px solid rgba(137,77,248,.25);
+    color: var(--accent3);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem; padding: .25rem .7rem;
+    border-radius: 999px; margin-bottom: .8rem;
+  }
+
+  /* ── STATUS BAR ── */
+  .statusbar {
+    border-top: 1px solid var(--border);
+    padding: .45rem 2rem;
+    background: rgba(10,14,23,.9);
+    display: flex; align-items: center; gap: 1.5rem;
+  }
+  .status-item {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem; color: var(--muted);
+    display: flex; align-items: center; gap: .4rem;
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .dot-green { background: #A855F7; box-shadow: 0 0 6px #A855F7; }
+  .dot-blue  { background: #894df8; box-shadow: 0 0 6px #894df8; }
+
+  .status-social {
+    margin-left: auto;
+    display: flex; align-items: center; gap: .6rem;
+  }
+  .social-link {
+    color: var(--muted);
+    display: grid; place-items: center;
+    transition: color .15s, transform .15s;
+    text-decoration: none;
+  }
+  .social-link:hover { color: var(--accent3); transform: translateY(-1px); }
+  
+  /* ── LOADING ── */
+  #loader {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1.2rem;
+  }
+  .loader-icon {
+    width: 100px; height: 100px;
+    object-fit: contain;
+    border-radius: 16px;
+    margin-bottom: -.2rem;
+  }
+  .loader-logo { font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; }
+  .loader-by {
+    font-size: .7rem; font-weight: 400;
+    color: var(--muted); letter-spacing: .08em;
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: -.6rem;
+  }
+  .loader-logo span { color: var(--accent); }
+  .loader-bar {
+    width: 200px; height: 2px;
+    background: var(--border); border-radius: 2px; overflow: hidden;
+  }
+  .loader-fill {
+    height: 100%; background: var(--accent);
+    border-radius: 2px;
+    animation: load 1.8s ease-out forwards;
+    background: linear-gradient(90deg, #894df8, #C084FC);
+  }
+  @keyframes load { from { width: 0; } to { width: 100%; } }
+  .loader-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem; color: var(--muted);
+  }
+
+  /* ── FADE IN ── */
+  .fade-in { animation: fadeIn .4s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <img src="img/icon.png" alt="blakedev icon" class="loader-icon">
+  <div class="loader-logo">Blake<span>Dev</span></div>
+  <div class="loader-by">By Nayeli Paitan</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+  <div class="loader-text">cargando SQL engine...</div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">SQL</div>
+    SQL Intermedio · <span>BlakeDev | </span> By Nayeli Paitan
+  </div>
+  <div style="display:flex;align-items:center;gap:.6rem">
+    <div class="header-badge">✦ SQLite · 36 ejercicios</div>
+    <div class="header-badge" style="background:rgba(168,85,247,.1);border-color:rgba(168,85,247,.25);color:#A855F7;">⬥ Nivel Intermedio</div>
+  </div>
+</header>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="exercise-header" id="exerciseHeader"></div>
+
+    <div class="workspace">
+      <!-- EDITOR -->
+      <div class="editor-pane">
+        <div class="pane-header">
+          <span class="pane-title">⌨ editor.sql</span>
+          <div style="display:flex;gap:.6rem;align-items:center">
+            <button class="btn-solution" onclick="showSolution()">💡 Ver solución</button>
+            <button class="btn-run" onclick="runQuery()">▶ Ejecutar</button>
+          </div>
+        </div>
+        <textarea id="editor" spellcheck="false" placeholder="-- Escribe tu consulta SQL aquí...
+-- Presiona ▶ Ejecutar para ver los resultados"></textarea>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="result-pane">
+        <div class="pane-header">
+          <span class="pane-title">◈ resultados</span>
+          <span id="execTime" style="font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted)"></span>
+        </div>
+        <div class="result-body" id="resultBody">
+          <div class="result-placeholder">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0018 0V5"/><path d="M3 12a9 3 0 0018 0"/>
+            </svg>
+            <p>ejecuta una consulta para ver resultados</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATUS BAR -->
+    <div class="statusbar">
+      <div class="status-item"><div class="status-dot dot-green"></div><span id="dbStatus">DB lista</span></div>
+      <div class="status-item"><div class="status-dot dot-blue"></div><span>tienda_db</span></div>
+      <div class="status-item">tablas: departamentos · empleados · proyectos · empleado_proyecto · ventas</div>
+      <div class="status-social">
+        <a href="https://github.com/NayeliPaitan" target="_blank" class="social-link" title="GitHub">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.605-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.464-1.11-1.464-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836a9.59 9.59 0 012.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
+        </a>
+        <a href="https://www.linkedin.com/in/nayeli-alison-paitan-ramirez/" target="_blank" class="social-link" title="LinkedIn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 .774v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+        </a>
+        <a href="https://www.instagram.com/nayeli.paitan" target="_blank" class="social-link" title="Instagram">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+        </a>
+        <a href="https://www.instagram.com/blakedev.np/" target="_blank" class="social-link" title="Instagram">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+        </a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- SQL.js desde CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+
+<script>
+// ═══════════════════════════════════════════
+//  EJERCICIOS
+// ═══════════════════════════════════════════
+const EXERCISES = [
+  // ── SELECT AVANZADO ──
+  { id:1,  topic:'select', topicLabel:'SELECT', tag:'tag-select', title:'Clasificar por salario',       desc:'Muestra cada empleado con su salario y una columna "nivel_salario": Alto si > 7000, Medio si entre 4000 y 7000, Bajo si menor a 4000. Usa CASE WHEN.',
+    solution:`SELECT nombre, salario,
+  CASE
+    WHEN salario > 7000 THEN 'Alto'
+    WHEN salario BETWEEN 4000 AND 7000 THEN 'Medio'
+    ELSE 'Bajo'
+  END AS nivel_salario
+FROM empleados;` },
+  { id:2,  topic:'select', topicLabel:'SELECT', tag:'tag-select', title:'Cargos únicos (DISTINCT)',     desc:'Lista los cargos únicos que existen en la empresa, sin valores repetidos.',
+    solution:`SELECT DISTINCT cargo FROM empleados ORDER BY cargo;` },
+  { id:3,  topic:'select', topicLabel:'SELECT', tag:'tag-select', title:'Salario anual calculado',      desc:'Muestra nombre, salario mensual y salario anual (salario × 12) de cada empleado.',
+    solution:`SELECT nombre, salario,
+  salario * 12 AS salario_anual
+FROM empleados;` },
+  { id:4,  topic:'select', topicLabel:'SELECT', tag:'tag-select', title:'Empleados ingresados en 2021', desc:'Muestra los empleados que ingresaron durante el año 2021. Usa YEAR().',
+    solution:`SELECT nombre, fecha_ingreso
+FROM empleados
+WHERE strftime('%Y', fecha_ingreso) = '2021';` },
+  { id:5,  topic:'select', topicLabel:'SELECT', tag:'tag-select', title:'Ordenar por depto y salario',  desc:'Lista los empleados ordenados por departamento (ascendente) y dentro de cada departamento por salario descendente.',
+    solution:`SELECT nombre, departamento_id, salario
+FROM empleados
+ORDER BY departamento_id ASC, salario DESC;` },
+  { id:6,  topic:'select', topicLabel:'SELECT', tag:'tag-select', title:'Antigüedad en años',           desc:'Muestra nombre, fecha_ingreso y antigüedad en años de cada empleado. Usa TIMESTAMPDIFF.',
+    solution:`SELECT nombre, fecha_ingreso,
+  (CAST(strftime('%Y', 'now') AS INTEGER) - CAST(strftime('%Y', fecha_ingreso) AS INTEGER)) AS antiguedad_años
+FROM empleados
+ORDER BY antiguedad_años DESC;` },
+  { id:7,  topic:'select', topicLabel:'SELECT', tag:'tag-select', title:'Clasificar duración proyecto', desc:"Clasifica cada proyecto por duración: 'Corto' < 3 meses, 'Medio' 3-6 meses, 'Largo' > 6 meses.",
+    solution:`SELECT nombre,
+  (CAST(julianday(fecha_fin) - julianday(fecha_inicio) AS INTEGER)) AS dias,
+  CASE
+    WHEN (julianday(fecha_fin) - julianday(fecha_inicio)) < 90  THEN 'Corto'
+    WHEN (julianday(fecha_fin) - julianday(fecha_inicio)) <= 180 THEN 'Medio'
+    ELSE 'Largo'
+  END AS duracion
+FROM proyectos;` },
+
+  // ── JOINs AVANZADO ──
+  { id:8,  topic:'join', topicLabel:'JOIN', tag:'tag-join', title:'Empleado con su jefe (self join)',    desc:'Muestra cada empleado con el nombre de su departamento y el nombre de su jefe. Si no tiene jefe mostrar "Sin jefe". Usa self join.',
+    solution:`SELECT
+  e.nombre AS empleado,
+  d.nombre AS departamento,
+  COALESCE(j.nombre, 'Sin jefe') AS jefe
+FROM empleados e
+INNER JOIN departamentos d ON e.departamento_id = d.id
+LEFT JOIN empleados j ON e.jefe_id = j.id;` },
+  { id:9,  topic:'join', topicLabel:'JOIN', tag:'tag-join', title:'Proyectos con participantes',         desc:'Lista todos los proyectos con el nombre del departamento responsable y cuántos empleados participan.',
+    solution:`SELECT
+  p.nombre AS proyecto,
+  d.nombre AS departamento,
+  COUNT(ep.empleado_id) AS total_empleados
+FROM proyectos p
+LEFT JOIN departamentos d ON p.departamento_id = d.id
+LEFT JOIN empleado_proyecto ep ON p.id = ep.proyecto_id
+GROUP BY p.id, p.nombre, d.nombre;` },
+  { id:10, topic:'join', topicLabel:'JOIN', tag:'tag-join', title:'Empleados en múltiples proyectos',   desc:'Muestra los empleados que participan en más de un proyecto, con su nombre y la cantidad de proyectos.',
+    solution:`SELECT e.nombre, COUNT(ep.proyecto_id) AS total_proyectos
+FROM empleados e
+INNER JOIN empleado_proyecto ep ON e.id = ep.empleado_id
+GROUP BY e.id, e.nombre
+HAVING COUNT(ep.proyecto_id) > 1
+ORDER BY total_proyectos DESC;` },
+  { id:11, topic:'join', topicLabel:'JOIN', tag:'tag-join', title:'Total horas por empleado',            desc:'Lista los empleados con el total de horas trabajadas en todos sus proyectos. Incluye empleados sin proyectos (LEFT JOIN).',
+    solution:`SELECT e.nombre, COALESCE(SUM(ep.horas), 0) AS total_horas
+FROM empleados e
+LEFT JOIN empleado_proyecto ep ON e.id = ep.empleado_id
+GROUP BY e.id, e.nombre
+ORDER BY total_horas DESC;` },
+  { id:12, topic:'join', topicLabel:'JOIN', tag:'tag-join', title:'Presupuesto vs salarios por depto',  desc:'Muestra los departamentos con su presupuesto y el total de salarios. Incluye departamentos sin empleados.',
+    solution:`SELECT
+  d.nombre AS departamento,
+  d.presupuesto,
+  COALESCE(SUM(e.salario), 0) AS total_salarios
+FROM departamentos d
+LEFT JOIN empleados e ON d.id = e.departamento_id
+GROUP BY d.id, d.nombre, d.presupuesto;` },
+  { id:13, topic:'join', topicLabel:'JOIN', tag:'tag-join', title:'Ventas totales por vendedor',         desc:'Lista los empleados de Ventas junto con sus ventas totales.',
+    solution:`SELECT e.nombre, SUM(v.monto) AS total_ventas
+FROM empleados e
+INNER JOIN departamentos d ON e.departamento_id = d.id
+INNER JOIN ventas v ON e.id = v.empleado_id
+WHERE d.nombre = 'Ventas'
+GROUP BY e.id, e.nombre
+ORDER BY total_ventas DESC;` },
+  { id:14, topic:'join', topicLabel:'JOIN', tag:'tag-join', title:'Jerarquía completa del empleado',    desc:'Muestra cada empleado, su cargo, el nombre de su jefe y el departamento, todo en una sola consulta.',
+    solution:`SELECT
+  e.nombre AS empleado,
+  e.cargo,
+  COALESCE(j.nombre, 'Sin jefe') AS jefe,
+  d.nombre AS departamento
+FROM empleados e
+INNER JOIN departamentos d ON e.departamento_id = d.id
+LEFT JOIN empleados j ON e.jefe_id = j.id
+ORDER BY d.nombre, e.nombre;` },
+
+  // ── AGREGACIONES AVANZADAS ──
+  { id:15, topic:'agg', topicLabel:'GROUP BY', tag:'tag-agg', title:'Estadísticas salariales por depto', desc:'Muestra el salario promedio, máximo y mínimo por departamento.',
+    solution:`SELECT d.nombre AS departamento,
+  ROUND(AVG(e.salario),2) AS promedio,
+  MAX(e.salario) AS maximo,
+  MIN(e.salario) AS minimo
+FROM departamentos d
+INNER JOIN empleados e ON d.id = e.departamento_id
+GROUP BY d.id, d.nombre;` },
+  { id:16, topic:'agg', topicLabel:'GROUP BY', tag:'tag-agg', title:'Deptos con promedio > 5000',        desc:'Lista los departamentos donde el salario promedio supera los 5000. Usa HAVING.',
+    solution:`SELECT d.nombre AS departamento, ROUND(AVG(e.salario),2) AS promedio
+FROM departamentos d
+INNER JOIN empleados e ON d.id = e.departamento_id
+GROUP BY d.id, d.nombre
+HAVING AVG(e.salario) > 5000;` },
+  { id:17, topic:'agg', topicLabel:'GROUP BY', tag:'tag-agg', title:'Ventas por vendedor y mes',          desc:'Calcula el total de ventas por vendedor y por mes (formato YYYY-MM).',
+    solution:`SELECT
+  e.nombre AS vendedor,
+  strftime('%Y-%m', v.fecha) AS mes,
+  SUM(v.monto) AS total_ventas
+FROM ventas v
+INNER JOIN empleados e ON v.empleado_id = e.id
+GROUP BY e.id, e.nombre, strftime('%Y-%m', v.fecha)
+ORDER BY e.nombre, mes;` },
+  { id:18, topic:'agg', topicLabel:'GROUP BY', tag:'tag-agg', title:'Total ventas por región',            desc:'Muestra el total de ventas por región, ordenado de mayor a menor.',
+    solution:`SELECT region, SUM(monto) AS total_ventas
+FROM ventas
+GROUP BY region
+ORDER BY total_ventas DESC;` },
+  { id:19, topic:'agg', topicLabel:'GROUP BY', tag:'tag-agg', title:'Empleados sobre promedio depto',    desc:'Encuentra los empleados cuyo salario es mayor al promedio de su propio departamento.',
+    solution:`SELECT e.nombre, e.salario, d.nombre AS departamento,
+  ROUND(AVG_DEPTO.promedio, 2) AS promedio_depto
+FROM empleados e
+INNER JOIN departamentos d ON e.departamento_id = d.id
+INNER JOIN (
+  SELECT departamento_id, AVG(salario) AS promedio
+  FROM empleados GROUP BY departamento_id
+) AS AVG_DEPTO ON e.departamento_id = AVG_DEPTO.departamento_id
+WHERE e.salario > AVG_DEPTO.promedio
+ORDER BY d.nombre;` },
+  { id:20, topic:'agg', topicLabel:'GROUP BY', tag:'tag-agg', title:'Horas por proyecto y rol',          desc:'Muestra el total de horas por proyecto y por rol dentro de cada proyecto.',
+    solution:`SELECT p.nombre AS proyecto, ep.rol, SUM(ep.horas) AS total_horas
+FROM empleado_proyecto ep
+INNER JOIN proyectos p ON ep.proyecto_id = p.id
+GROUP BY p.id, p.nombre, ep.rol
+ORDER BY p.nombre, total_horas DESC;` },
+  { id:21, topic:'agg', topicLabel:'GROUP BY', tag:'tag-agg', title:'Top 3 vendedores 2024',              desc:'Lista los 3 empleados con mayor total de ventas en el año 2024.',
+    solution:`SELECT e.nombre, SUM(v.monto) AS total_ventas
+FROM empleados e
+INNER JOIN ventas v ON e.id = v.empleado_id
+WHERE strftime('%Y', v.fecha) = '2024'
+GROUP BY e.id, e.nombre
+ORDER BY total_ventas DESC
+LIMIT 3;` },
+  { id:22, topic:'agg', topicLabel:'GROUP BY', tag:'tag-agg', title:'Ingresos por año',                  desc:'Calcula cuántos empleados ingresaron por año, ordenado cronológicamente.',
+    solution:`SELECT strftime('%Y', fecha_ingreso) AS año, COUNT(*) AS empleados_ingresados
+FROM empleados
+GROUP BY strftime('%Y', fecha_ingreso)
+ORDER BY año;` },
+
+  // ── SUBCONSULTAS AVANZADAS ──
+  { id:23, topic:'sub', topicLabel:'CTE', tag:'tag-sub', title:'CTE: empleados sobre promedio empresa', desc:'Usando WITH (CTE), muestra los empleados que ganan más que el promedio general de la empresa.',
+    solution:`WITH promedio_empresa AS (
+  SELECT AVG(salario) AS promedio FROM empleados
+)
+SELECT e.nombre, e.salario, ROUND(p.promedio, 2) AS promedio_empresa
+FROM empleados e, promedio_empresa p
+WHERE e.salario > p.promedio
+ORDER BY e.salario DESC;` },
+  { id:24, topic:'sub', topicLabel:'CTE', tag:'tag-sub', title:'CTE: vendedores con ventas > 50000',     desc:'Usando CTE, calcula el total de ventas por vendedor y muestra solo los que superan 50000.',
+    solution:`WITH ventas_por_vendedor AS (
+  SELECT empleado_id, SUM(monto) AS total
+  FROM ventas GROUP BY empleado_id
+)
+SELECT e.nombre, v.total
+FROM ventas_por_vendedor v
+INNER JOIN empleados e ON v.empleado_id = e.id
+WHERE v.total > 50000
+ORDER BY v.total DESC;` },
+  { id:25, topic:'sub', topicLabel:'CTE', tag:'tag-sub', title:'Empleado mejor pagado por depto',        desc:'Subconsulta correlacionada: para cada departamento, muestra el empleado con el salario más alto.',
+    solution:`SELECT e.nombre, e.salario, d.nombre AS departamento
+FROM empleados e
+INNER JOIN departamentos d ON e.departamento_id = d.id
+WHERE e.salario = (
+  SELECT MAX(e2.salario)
+  FROM empleados e2
+  WHERE e2.departamento_id = e.departamento_id
+);` },
+  { id:26, topic:'sub', topicLabel:'CTE', tag:'tag-sub', title:'CTE: proyectos con más empleados',       desc:'Usando CTE, lista los proyectos que tienen más empleados asignados que el promedio de empleados por proyecto.',
+    solution:`WITH empleados_por_proyecto AS (
+  SELECT proyecto_id, COUNT(*) AS total
+  FROM empleado_proyecto GROUP BY proyecto_id
+),
+promedio_empleados AS (
+  SELECT AVG(total) AS promedio FROM empleados_por_proyecto
+)
+SELECT p.nombre, ep.total
+FROM empleados_por_proyecto ep
+INNER JOIN proyectos p ON ep.proyecto_id = p.id
+CROSS JOIN promedio_empleados pm
+WHERE ep.total > pm.promedio;` },
+  { id:27, topic:'sub', topicLabel:'CTE', tag:'tag-sub', title:'CTE recursiva: jerarquía',               desc:'Usando WITH RECURSIVE, muestra la jerarquía de cada empleado (empleado → jefe → jefe del jefe).',
+    solution:`WITH RECURSIVE jerarquia AS (
+  SELECT id, nombre, jefe_id, nombre AS ruta, 0 AS nivel
+  FROM empleados WHERE jefe_id IS NULL
+  UNION ALL
+  SELECT e.id, e.nombre, e.jefe_id,
+    CONCAT(j.ruta, ' → ', e.nombre), j.nivel + 1
+  FROM empleados e
+  INNER JOIN jerarquia j ON e.jefe_id = j.id
+)
+SELECT nombre, ruta, nivel FROM jerarquia ORDER BY ruta;` },
+  { id:28, topic:'sub', topicLabel:'CTE', tag:'tag-sub', title:'Top 1 vendedor por mes',                 desc:'Usando CTE, calcula el ranking de vendedores por mes y muestra el #1 de cada mes.',
+    solution:`WITH ventas_mes AS (
+  SELECT e.nombre AS vendedor,
+    strftime('%Y-%m', v.fecha) AS mes,
+    SUM(v.monto) AS total_mes
+  FROM ventas v
+  INNER JOIN empleados e ON v.empleado_id = e.id
+  GROUP BY e.id, e.nombre, strftime('%Y-%m', v.fecha)
+),
+ranking AS (
+  SELECT *,
+    RANK() OVER (PARTITION BY mes ORDER BY total_mes DESC) AS posicion
+  FROM ventas_mes
+)
+SELECT mes, vendedor, total_mes
+FROM ranking WHERE posicion = 1 ORDER BY mes;` },
+
+  // ── WINDOW FUNCTIONS ──
+  { id:29, topic:'win', topicLabel:'WINDOW', tag:'tag-win', title:'ROW_NUMBER por departamento',         desc:'Asigna un número de fila a cada empleado ordenados por salario descendente dentro de su departamento.',
+    solution:`SELECT
+  e.nombre, d.nombre AS departamento, e.salario,
+  ROW_NUMBER() OVER (PARTITION BY e.departamento_id ORDER BY e.salario DESC) AS fila
+FROM empleados e
+INNER JOIN departamentos d ON e.departamento_id = d.id;` },
+  { id:30, topic:'win', topicLabel:'WINDOW', tag:'tag-win', title:'RANK por salario en depto',            desc:'Rankea los empleados por salario dentro de su departamento. Usa RANK() para que salarios iguales compartan posición.',
+    solution:`SELECT
+  e.nombre, d.nombre AS departamento, e.salario,
+  RANK() OVER (PARTITION BY e.departamento_id ORDER BY e.salario DESC) AS ranking
+FROM empleados e
+INNER JOIN departamentos d ON e.departamento_id = d.id;` },
+  { id:31, topic:'win', topicLabel:'WINDOW', tag:'tag-win', title:'LAG: venta anterior y diferencia',    desc:'Muestra las ventas de cada vendedor con el monto de la venta anterior (LAG) y la diferencia.',
+    solution:`SELECT
+  e.nombre AS vendedor,
+  v.fecha, v.monto,
+  LAG(v.monto) OVER (PARTITION BY v.empleado_id ORDER BY v.fecha) AS venta_anterior,
+  v.monto - LAG(v.monto) OVER (PARTITION BY v.empleado_id ORDER BY v.fecha) AS diferencia
+FROM ventas v
+INNER JOIN empleados e ON v.empleado_id = e.id;` },
+  { id:32, topic:'win', topicLabel:'WINDOW', tag:'tag-win', title:'SUM acumulado de ventas',              desc:'Calcula el acumulado de ventas por vendedor ordenado por fecha usando SUM OVER.',
+    solution:`SELECT
+  e.nombre AS vendedor,
+  v.fecha, v.monto,
+  SUM(v.monto) OVER (PARTITION BY v.empleado_id ORDER BY v.fecha) AS acumulado
+FROM ventas v
+INNER JOIN empleados e ON v.empleado_id = e.id;` },
+  { id:33, topic:'win', topicLabel:'WINDOW', tag:'tag-win', title:'LAG y LEAD: salario anterior y siguiente', desc:'Muestra el salario de cada empleado, el del empleado anterior y siguiente en su departamento.',
+    solution:`SELECT
+  e.nombre, d.nombre AS departamento, e.salario,
+  LAG(e.salario)  OVER (PARTITION BY e.departamento_id ORDER BY e.salario) AS anterior,
+  LEAD(e.salario) OVER (PARTITION BY e.departamento_id ORDER BY e.salario) AS siguiente
+FROM empleados e
+INNER JOIN departamentos d ON e.departamento_id = d.id;` },
+  { id:34, topic:'win', topicLabel:'WINDOW', tag:'tag-win', title:'Porcentaje del salario sobre el depto', desc:'Calcula el porcentaje que representa el salario de cada empleado sobre el total de su departamento.',
+    solution:`SELECT
+  e.nombre, d.nombre AS departamento, e.salario,
+  ROUND(e.salario * 100.0 /
+    SUM(e.salario) OVER (PARTITION BY e.departamento_id), 2) AS porcentaje
+FROM empleados e
+INNER JOIN departamentos d ON e.departamento_id = d.id
+ORDER BY d.nombre, porcentaje DESC;` },
+  { id:35, topic:'win', topicLabel:'WINDOW', tag:'tag-win', title:'Top 2 vendedores por región',          desc:'Muestra el top 2 de vendedores por región usando RANK() como window function.',
+    solution:`WITH ventas_region AS (
+  SELECT
+    e.nombre AS vendedor, v.region,
+    SUM(v.monto) AS total,
+    RANK() OVER (PARTITION BY v.region ORDER BY SUM(v.monto) DESC) AS ranking
+  FROM ventas v
+  INNER JOIN empleados e ON v.empleado_id = e.id
+  GROUP BY e.id, e.nombre, v.region
+)
+SELECT region, vendedor, total, ranking
+FROM ventas_region WHERE ranking <= 2
+ORDER BY region, ranking;` },
+  { id:36, topic:'win', topicLabel:'WINDOW', tag:'tag-win', title:'NTILE: cuartiles de salario',          desc:'Divide a todos los empleados en 4 grupos (cuartiles) según su salario usando NTILE(4).',
+    solution:`SELECT
+  e.nombre, e.salario,
+  NTILE(4) OVER (ORDER BY e.salario) AS cuartil
+FROM empleados e
+ORDER BY e.salario;` },
+];
+
+// ═══════════════════════════════════════════
+//  SCHEMA SQL];
+
+// ═══════════════════════════════════════════
+//  SCHEMA SQL
+// ═══════════════════════════════════════════
+const SCHEMA_SQL = `
+CREATE TABLE departamentos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL, ciudad TEXT, presupuesto REAL DEFAULT 0
+);
+CREATE TABLE empleados (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
+  salario REAL NOT NULL, fecha_ingreso TEXT NOT NULL,
+  cargo TEXT, departamento_id INTEGER, jefe_id INTEGER,
+  FOREIGN KEY (departamento_id) REFERENCES departamentos(id),
+  FOREIGN KEY (jefe_id) REFERENCES empleados(id)
+);
+CREATE TABLE proyectos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL, presupuesto REAL,
+  fecha_inicio TEXT, fecha_fin TEXT,
+  estado TEXT DEFAULT 'planificado', departamento_id INTEGER,
+  FOREIGN KEY (departamento_id) REFERENCES departamentos(id)
+);
+CREATE TABLE empleado_proyecto (
+  empleado_id INTEGER, proyecto_id INTEGER,
+  rol TEXT, horas INTEGER DEFAULT 0,
+  PRIMARY KEY (empleado_id, proyecto_id),
+  FOREIGN KEY (empleado_id) REFERENCES empleados(id),
+  FOREIGN KEY (proyecto_id) REFERENCES proyectos(id)
+);
+CREATE TABLE ventas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  empleado_id INTEGER NOT NULL, monto REAL NOT NULL,
+  fecha TEXT NOT NULL, region TEXT,
+  FOREIGN KEY (empleado_id) REFERENCES empleados(id)
+);
+INSERT INTO departamentos (nombre, ciudad, presupuesto) VALUES
+  ('Tecnología','Lima',150000),('Ventas','Lima',80000),
+  ('Marketing','Arequipa',60000),('Recursos Humanos','Lima',40000),
+  ('Finanzas','Cusco',70000);
+INSERT INTO empleados (nombre, email, salario, fecha_ingreso, cargo, departamento_id, jefe_id) VALUES
+  ('Lucía Vargas','lucia@emp.com',8000,'2019-03-01','Gerente TI',1,NULL),
+  ('Carlos Ríos','carlos@emp.com',5500,'2020-06-15','Desarrollador',1,1),
+  ('Ana Mendoza','ana@emp.com',5800,'2020-08-01','Desarrollador',1,1),
+  ('Pedro Soto','pedro@emp.com',4500,'2021-01-10','QA Engineer',1,1),
+  ('María Torres','maria@emp.com',9000,'2018-05-20','Gerente Ventas',2,NULL),
+  ('Jorge Lima','jorge@emp.com',4000,'2021-03-15','Vendedor',2,5),
+  ('Sofía Díaz','sofia@emp.com',4200,'2021-07-01','Vendedor',2,5),
+  ('Miguel Ramos','miguel@emp.com',3800,'2022-01-20','Vendedor',2,5),
+  ('Elena Ponce','elena@emp.com',7500,'2019-09-10','Gerente Mkt',3,NULL),
+  ('Luis Castro','luis@emp.com',4800,'2021-05-01','Analista Mkt',3,9),
+  ('Rosa Flores','rosa@emp.com',6500,'2020-02-14','Gerente RRHH',4,NULL),
+  ('Diego Mora','diego@emp.com',3500,'2022-08-01','Analista RRHH',4,11),
+  ('Carmen Vega','carmen@emp.com',8500,'2017-11-30','Gerente Finanzas',5,NULL),
+  ('Pablo Ruiz','pablo@emp.com',5000,'2020-10-05','Analista Finanzas',5,13),
+  ('Valeria Cruz','valeria@emp.com',4600,'2021-12-01','Analista Finanzas',5,13);
+INSERT INTO proyectos (nombre, presupuesto, fecha_inicio, fecha_fin, estado, departamento_id) VALUES
+  ('App Mobile v2',50000,'2024-01-01','2024-06-30','completado',1),
+  ('Migración Cloud',80000,'2024-03-01','2024-12-31','en_curso',1),
+  ('CRM Interno',30000,'2024-02-01','2024-08-31','completado',1),
+  ('Campaña Verano',20000,'2024-01-15','2024-03-15','completado',3),
+  ('Portal Clientes',45000,'2024-04-01','2024-10-31','en_curso',2),
+  ('Análisis Mercado',15000,'2024-05-01','2024-07-31','completado',3),
+  ('ERP Upgrade',90000,'2024-06-01','2025-03-31','en_curso',5),
+  ('Plan Capacitación',12000,'2024-02-01','2024-12-31','en_curso',4);
+INSERT INTO empleado_proyecto (empleado_id, proyecto_id, rol, horas) VALUES
+  (1,1,'Tech Lead',120),(2,1,'Dev Backend',200),(3,1,'Dev Frontend',180),
+  (4,1,'QA',150),(1,2,'Arquitecto',80),(2,2,'Dev',160),(3,2,'Dev',140),
+  (2,3,'Dev Lead',200),(4,3,'QA',100),(9,4,'Coord Marketing',60),
+  (10,4,'Analista',80),(5,5,'Product Owner',40),(6,5,'Ventas',60),
+  (10,6,'Analista',120),(13,7,'Sponsor',20),(14,7,'Analista',180),
+  (15,7,'Analista',160),(11,8,'Coord',100),(12,8,'Analista',140);
+INSERT INTO ventas (empleado_id, monto, fecha, region) VALUES
+  (6,12000,'2024-01-10','Lima'),(6,8500,'2024-01-25','Lima'),
+  (6,15000,'2024-02-14','Lima'),(7,9000,'2024-01-08','Arequipa'),
+  (7,11000,'2024-02-20','Arequipa'),(7,13500,'2024-03-15','Arequipa'),
+  (8,7500,'2024-01-18','Cusco'),(8,9200,'2024-02-05','Cusco'),
+  (8,11000,'2024-03-22','Cusco'),(6,14000,'2024-03-30','Lima'),
+  (7,8000,'2024-04-10','Arequipa'),(8,10000,'2024-04-18','Cusco'),
+  (6,16000,'2024-04-25','Lima'),(7,12500,'2024-05-08','Arequipa'),
+  (8,9800,'2024-05-20','Cusco'),(6,18000,'2024-06-12','Lima'),
+  (7,14000,'2024-06-28','Arequipa'),(8,11500,'2024-06-30','Cusco');
+`;
+
+// ═══════════════════════════════════════════
+//  APP STATE
+// ═══════════════════════════════════════════
+let db = null;
+let currentEx = EXERCISES[0];
+
+// ── Build Sidebar ──
+function buildSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const topics = [
+    { key: 'select', label: 'SELECT Avanzado',     tag: 'tag-select' },
+    { key: 'join',   label: 'JOINs Avanzado',      tag: 'tag-join'   },
+    { key: 'agg',    label: 'Agregaciones',         tag: 'tag-agg'    },
+    { key: 'sub',    label: 'CTEs / Subconsultas',  tag: 'tag-sub'    },
+    { key: 'win',    label: 'Window Functions',     tag: 'tag-win'    },
+  ];
+  topics.forEach(topic => {
+    const section = document.createElement('div');
+    section.innerHTML = `
+      <div class="sidebar-section">${topic.label}</div>
+      <span class="topic-tag ${topic.tag}">${topic.label}</span>
+    `;
+    sidebar.appendChild(section);
+    EXERCISES.filter(e => e.topic === topic.key).forEach(ex => {
+      const btn = document.createElement('button');
+      btn.className = 'exercise-btn' + (ex.id === 1 ? ' active' : '');
+      btn.dataset.id = ex.id;
+      btn.innerHTML = `
+        <span class="ex-num">${String(ex.id).padStart(2,'0')}</span>
+        <span class="ex-title">${ex.title}</span>
+      `;
+      btn.onclick = () => selectExercise(ex.id);
+      sidebar.appendChild(btn);
+    });
+  });
+}
+
+function selectExercise(id) {
+  currentEx = EXERCISES.find(e => e.id === id);
+  document.querySelectorAll('.exercise-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.id) === id);
+  });
+  const header = document.getElementById('exerciseHeader');
+  header.innerHTML = `
+    <div class="exercise-meta fade-in">
+      <span class="topic-tag ${currentEx.tag}">${currentEx.topicLabel}</span>
+      <span class="ex-id">ejercicio ${String(currentEx.id).padStart(2,'0')}</span>
+    </div>
+    <div class="exercise-title fade-in">${currentEx.desc}</div>
+  `;
+  document.getElementById('editor').value = '';
+  document.getElementById('resultBody').innerHTML = `
+    <div class="result-placeholder">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0018 0V5"/><path d="M3 12a9 3 0 0018 0"/>
+      </svg>
+      <p>ejecuta una consulta para ver resultados</p>
+    </div>`;
+  document.getElementById('execTime').textContent = '';
+}
+
+// ── Run Query ──
+function runQuery() {
+  const sql = document.getElementById('editor').value.trim();
+  if (!sql) return;
+  const t0 = performance.now();
+  try {
+    const results = db.exec(sql);
+    const ms = (performance.now() - t0).toFixed(1);
+    document.getElementById('execTime').textContent = `${ms}ms`;
+    const body = document.getElementById('resultBody');
+    if (!results.length) {
+      body.innerHTML = `<div class="success-badge">✓ Consulta ejecutada correctamente</div>`;
+      return;
+    }
+    const { columns, values } = results[0];
+    let html = `<div class="success-badge">✓ ${values.length} fila${values.length!==1?'s':''} encontrada${values.length!==1?'s':''}</div>`;
+    html += `<div class="result-table-wrap"><table><thead><tr>`;
+    columns.forEach(c => html += `<th>${c}</th>`);
+    html += `</tr></thead><tbody>`;
+    values.forEach(row => {
+      html += `<tr>`;
+      row.forEach(cell => html += `<td>${cell ?? '<span style="color:var(--muted)">NULL</span>'}</td>`);
+      html += `</tr>`;
+    });
+    html += `</tbody></table></div>`;
+    html += `<div class="row-count">${values.length} row${values.length!==1?'s':''} · ${ms}ms</div>`;
+    body.innerHTML = html;
+  } catch (err) {
+    document.getElementById('execTime').textContent = '';
+    document.getElementById('resultBody').innerHTML =
+      `<div class="error-box">❌ Error: ${err.message}</div>`;
+  }
+}
+
+// ── Show Solution ──
+function showSolution() {
+  document.getElementById('editor').value = currentEx.solution;
+}
+
+// ── Keyboard shortcut Ctrl+Enter ──
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runQuery();
+});
+
+// ── Init SQL.js ──
+async function init() {
+  const SQL = await initSqlJs({
+    locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${f}`
+  });
+  db = new SQL.Database();
+  db.run(SCHEMA_SQL);
+  buildSidebar();
+  selectExercise(1);
+  setTimeout(() => {
+    document.getElementById('loader').style.display = 'none';
+  }, 1800);
+}
+
+init().catch(err => {
+  document.getElementById('loader').innerHTML =
+    `<div style="color:var(--red);font-family:'JetBrains Mono',monospace">Error al cargar: ${err.message}</div>`;
+});
+</script>
+</body>
+</html>
